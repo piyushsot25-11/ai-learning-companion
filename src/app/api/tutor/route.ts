@@ -209,8 +209,13 @@ export async function POST(request: Request) {
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
-    const modelName = process.env.GEMINI_MODEL || "gemini-flash-latest";
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+    const modelsToTry = [
+      process.env.GEMINI_MODEL,
+      "gemini-3.5-flash-lite",
+      "gemini-2.5-flash",
+      "gemini-2.0-flash",
+      "gemini-1.5-flash"
+    ].filter((m): m is string => Boolean(m));
 
     let assistantMessage = "";
     let isFallback = false;
@@ -219,17 +224,13 @@ export async function POST(request: Request) {
       isFallback = true;
       assistantMessage = `[Fallback Mode - AI Provider Unavailable] Hint ${currentState.hintsUsed}: Remember to initialize low = 0 and high = 8 for array [3, 8, 12, 17, 23, 31, 38, 42, 56] and target 31. What is the middle index (mid) and array[mid] for the first iteration?`;
     } else {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 9000); // 9 second timeout
-
-      try {
-        const promptPayload = {
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  text: `You are an expert AI Learning Companion tutoring Binary Search.
+      const promptPayload = {
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                text: `You are an expert AI Learning Companion tutoring Binary Search.
 Concept Card:
 Topic: Binary Search on ascending sorted array [3, 8, 12, 17, 23, 31, 38, 42, 56], target 31.
 Reference Trace:
@@ -245,45 +246,59 @@ Current state:
 Learner message: "${message}"
 
 Task: Provide a Socratic guiding question or hint targeting the learner's missing step without giving away the answer. Do not reveal the full solution. Keep it concise and pedagogical.`
-                }
-              ]
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.2
+        }
+      };
+
+      let success = false;
+      for (const modelName of modelsToTry) {
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 9000); // 9s timeout
+
+        try {
+          const res = await fetch(`${geminiUrl}?key=${apiKey}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(promptPayload),
+            signal: controller.signal
+          });
+
+          clearTimeout(timeoutId);
+
+          if (!res.ok) {
+            console.error(`Gemini API error with model ${modelName}: HTTP ${res.status} ${res.statusText}`);
+            continue;
+          }
+
+          const data = await res.json();
+          const candidateText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (candidateText) {
+            try {
+              const parsed = JSON.parse(candidateText);
+              assistantMessage = parsed.assistantMessage || candidateText;
+            } catch {
+              assistantMessage = candidateText;
             }
-          ],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.2
+            success = true;
+            break;
           }
-        };
-
-        const res = await fetch(`${geminiUrl}?key=${apiKey}`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(promptPayload),
-          signal: controller.signal
-        });
-
-        clearTimeout(timeoutId);
-
-        if (!res.ok) {
-          throw new Error(`Gemini API error: ${res.status} ${res.statusText}`);
+        } catch (fetchErr: unknown) {
+          clearTimeout(timeoutId);
+          const errMsg = fetchErr instanceof Error ? fetchErr.message : String(fetchErr);
+          console.error(`Gemini fetch exception with model ${modelName}: ${errMsg}`);
         }
+      }
 
-        const data = await res.json();
-        const candidateText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (candidateText) {
-          try {
-            const parsed = JSON.parse(candidateText);
-            assistantMessage = parsed.assistantMessage || candidateText;
-          } catch {
-            assistantMessage = candidateText;
-          }
-        } else {
-          throw new Error("Invalid Gemini response structure");
-        }
-      } catch {
-        clearTimeout(timeoutId);
+      if (!success) {
         isFallback = true;
         assistantMessage = `[Fallback Mode - AI Provider Unavailable] Hint ${currentState.hintsUsed}: Let's check Iteration 1. With low = 0 and high = 8, what is mid and array[mid]?`;
       }
@@ -304,6 +319,7 @@ Task: Provide a Socratic guiding question or hint targeting the learner's missin
     return NextResponse.json(responsePayload);
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : "Internal Server Error";
+    console.error("Tutor API error:", errorMessage);
     return NextResponse.json(
       { error: errorMessage },
       { status: 500 }
