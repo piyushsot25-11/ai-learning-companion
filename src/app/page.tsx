@@ -31,6 +31,9 @@ export default function TutorPage() {
     if (loading || state.runComplete) return;
 
     setLoading(true);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12000); // 12 second client timeout
+
     try {
       const res = await fetch("/api/tutor", {
         method: "POST",
@@ -39,8 +42,11 @@ export default function TutorPage() {
           message: action === "show_solution" ? "Please show the worked solution." : message,
           action,
           state
-        })
+        }),
+        signal: controller.signal
       });
+
+      clearTimeout(timeoutId);
 
       if (!res.ok) {
         throw new Error("Failed to communicate with tutor API.");
@@ -52,9 +58,11 @@ export default function TutorPage() {
         setMessage("");
       }
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : "An error occurred.";
+      clearTimeout(timeoutId);
+      const errorMessage = err instanceof Error ? (err.name === "AbortError" ? "Request timed out. Please try again." : err.message) : "An error occurred.";
       alert(errorMessage);
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   };

@@ -219,6 +219,9 @@ export async function POST(request: Request) {
       isFallback = true;
       assistantMessage = `[Fallback Mode - AI Provider Unavailable] Hint ${currentState.hintsUsed}: Remember to initialize low = 0 and high = 8 for array [3, 8, 12, 17, 23, 31, 38, 42, 56] and target 31. What is the middle index (mid) and array[mid] for the first iteration?`;
     } else {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 9000); // 9 second timeout
+
       try {
         const promptPayload = {
           contents: [
@@ -226,7 +229,7 @@ export async function POST(request: Request) {
               role: "user",
               parts: [
                 {
-                  text: `You are an expert AI Learning Companion tutoring Binary Search using the "Teach, Don't Tell" methodology.
+                  text: `You are an expert AI Learning Companion tutoring Binary Search.
 Concept Card:
 Topic: Binary Search on ascending sorted array [3, 8, 12, 17, 23, 31, 38, 42, 56], target 31.
 Reference Trace:
@@ -257,8 +260,11 @@ Task: Provide a Socratic guiding question or hint targeting the learner's missin
           headers: {
             "Content-Type": "application/json"
           },
-          body: JSON.stringify(promptPayload)
+          body: JSON.stringify(promptPayload),
+          signal: controller.signal
         });
+
+        clearTimeout(timeoutId);
 
         if (!res.ok) {
           throw new Error(`Gemini API error: ${res.status} ${res.statusText}`);
@@ -277,6 +283,7 @@ Task: Provide a Socratic guiding question or hint targeting the learner's missin
           throw new Error("Invalid Gemini response structure");
         }
       } catch {
+        clearTimeout(timeoutId);
         isFallback = true;
         assistantMessage = `[Fallback Mode - AI Provider Unavailable] Hint ${currentState.hintsUsed}: Let's check Iteration 1. With low = 0 and high = 8, what is mid and array[mid]?`;
       }
