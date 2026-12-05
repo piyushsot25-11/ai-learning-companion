@@ -15,7 +15,7 @@ export default function TutorPage() {
     history: [
       {
         role: "assistant",
-        content: `Welcome to AI Learning Companion: Teach, Don't Tell. Let's practice Binary Search together.\n\nYour task is to explain step-by-step how binary search finds target 31 in the ascending array [3, 8, 12, 17, 23, 31, 38, 42, 56].\n\nPlease cover:\n1. Initial low and high indices\n2. Mid index and array[mid] in every iteration\n3. How low or high updates after each comparison\n4. Final index found\n5. Total middle elements inspected`
+        content: `Welcome to AI Learning Companion. Let's practice Binary Search together.\n\nYour task is to explain step-by-step how binary search finds target 31 in the ascending array [3, 8, 12, 17, 23, 31, 38, 42, 56].\n\nPlease cover:\n1. Initial low and high indices\n2. Mid index and array[mid] in every iteration\n3. How low or high updates after each comparison\n4. Final index found\n5. Total middle elements inspected`
       }
     ]
   });
@@ -74,7 +74,7 @@ export default function TutorPage() {
       history: [
         {
           role: "assistant",
-          content: `Welcome to AI Learning Companion: Teach, Don't Tell. Let's practice Binary Search together.\n\nYour task is to explain step-by-step how binary search finds target 31 in the ascending array [3, 8, 12, 17, 23, 31, 38, 42, 56].\n\nPlease cover:\n1. Initial low and high indices\n2. Mid index and array[mid] in every iteration\n3. How low or high updates after each comparison\n4. Final index found\n5. Total middle elements inspected`
+          content: `Welcome to AI Learning Companion. Let's practice Binary Search together.\n\nYour task is to explain step-by-step how binary search finds target 31 in the ascending array [3, 8, 12, 17, 23, 31, 38, 42, 56].\n\nPlease cover:\n1. Initial low and high indices\n2. Mid index and array[mid] in every iteration\n3. How low or high updates after each comparison\n4. Final index found\n5. Total middle elements inspected`
         }
       ]
     });
@@ -151,7 +151,7 @@ export default function TutorPage() {
         <div className="flex items-center gap-3">
           <span className="inline-block h-2 w-2 rounded-full bg-[#2F5D46]" aria-hidden="true" />
           <span className="font-tech text-xs tracking-wider uppercase text-[#5F5B52]">
-            Lab Notebook <span className="text-[#D3CEBE] px-1.5">/</span> Binary Search <span className="text-[#D3CEBE] px-1.5">/</span> Teach, Don&apos;t Tell
+            AI Learning Companion <span className="text-[#D3CEBE] px-1.5">/</span> Binary Search
           </span>
         </div>
 
